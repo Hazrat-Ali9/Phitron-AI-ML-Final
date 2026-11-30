@@ -1,4 +1,4 @@
-# Render Blueprint: New -> Blueprint -> pick this repo. Creates the database, the API
+# ender Blueprint: New -> Blueprint -> pick this repo. Creates the database, the API
 # and the web app. You are asked for the values marked `sync: false`.
 databases:
   - name: baribhara-db
