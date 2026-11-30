@@ -4,7 +4,7 @@
 #   docker compose exec api python -m scripts.seed
 #   docker compose exec api python -m scripts.ingest
 # API docs: http://localhost:8000/docs   App: http://localhost:5173
-
+# Docker compose yml
 services:
   db:
     image: pgvector/pgvector:pg16
