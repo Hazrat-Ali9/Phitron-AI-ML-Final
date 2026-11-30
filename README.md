@@ -5,7 +5,7 @@ BariBhara helps small landlords and building committees in Dhaka run their build
 | Link | |
 |---|---|
 | Git repo | https://github.com/Hazrat-Ali9/Phitron-AI-ML-Final |
-| Demo video https://drive.google.com/file/d/1Nk1hKQiwNx1JP_LzwI4uu85w2aQskaAW/view |
+| Demo video  | https://drive.google.com/file/d/1Nk1hKQiwNx1JP_LzwI4uu85w2aQskaAW/view🍊 |
 | **Live API docs (Swagger)** | **https://baribhara-api.onrender.com/docs** |
 | Live web app | https://baribhara-web.onrender.com |
 | Live health check | https://baribhara-api.onrender.com/api/v1/health |
