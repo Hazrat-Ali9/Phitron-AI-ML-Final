@@ -1,4 +1,4 @@
-# BariBhara (বাড়িভাড়া) — AI rent & building manager for Dhaka landlords
+# Bari Bhara (বাড়িভাড়া) — AI rent & building manager for Dhaka landlords
 
 BariBhara helps small landlords and building committees in Dhaka run their buildings: flats, tenants, leases, the monthly rent ledger and repair requests, plus an AI assistant that answers from the real data and the building's own documents, in Bangla or English.
 
@@ -6,8 +6,21 @@ BariBhara helps small landlords and building committees in Dhaka run their build
 |---|---|
 | Git repo | https://github.com/Hazrat-Ali9/Phitron-AI-ML-Final |
 | Demo video (Google Drive) | _add link_ |
-| Live API docs (Swagger) | https://baribhara-api.onrender.com/docs |
-| Live web app | _https://baribhara-web.onrender.com/_ |
+| **Live API docs (Swagger)** | **https://baribhara-api.onrender.com/docs** |
+| Live web app | https://baribhara-web.onrender.com |
+| Live health check | https://baribhara-api.onrender.com/api/v1/health |
+| Live MCP endpoint (HTTP) | https://baribhara-api.onrender.com/mcp |
+
+The live API and the web app run on Render's free tier, which sleeps after ~15 minutes of no traffic. The first request after that can take about a minute while it wakes up.
+
+### Try it live in Swagger
+
+1. Open https://baribhara-api.onrender.com/docs.
+2. **POST `/api/v1/auth/login`** → *Try it out* → send `{"email": "hazrat@baribhara.app", "password": "admin123"}` (owner) or `{"email": "tanvir.hasan@gmail.com", "password": "tenant123"}` (tenant).
+3. Copy the `access_token`, click **Authorize** at the top, paste it and confirm.
+4. Try `GET /api/v1/flats?status=vacant`, or `POST /api/v1/chat` with `{"message": "How much rent do I owe this month?"}` as the tenant.
+
+Or skip Swagger and log in on the web app with the same accounts (see [Demo logins](#demo-logins)).
 
 ## The problem
 
@@ -36,7 +49,27 @@ The assistant:
 
 ### Screenshots
 
-_Add screenshots to `docs/screenshots/` and link them here: owner dashboard, rent ledger, maintenance board, tenant home, assistant answering with a tool and with sources._
+Taken from the live app (https://baribhara-web.onrender.com) with the seeded demo data.
+
+**Owner (admin)**: the dashboard shows occupancy, this month's collection, who still owes rent, open repairs and vacant flats.
+
+![Owner dashboard](docs/screenshots/owner-dashboard.png)
+
+**Owner (admin)**: the rent ledger, with bKash, Nagad, bank and cash payments, transaction IDs, and paid, partial or due status. "Record" logs a payment.
+
+![Rent ledger](docs/screenshots/owner-rent-ledger.png)
+
+**Caretaker (staff)**: the maintenance board. Repair requests move from Open to In progress to Resolved and can be assigned. The caretaker's menu only has Dashboard, Flats, Maintenance and the assistant.
+
+![Caretaker maintenance board](docs/screenshots/caretaker-maintenance.png)
+
+**Tenant**: their own home page, showing rent due, lease details and payment history. A tenant only ever sees their own data.
+
+![Tenant home](docs/screenshots/tenant-home.png)
+
+**Tenant**: the AI assistant. The first answer comes from a database tool ("Checked your rent records"). The second comes from the building documents through RAG ("Searched building documents"), and the sources it used are shown with their match scores.
+
+![Tenant AI assistant](docs/screenshots/tenant-assistant.png)
 
 ## Business model
 
@@ -142,8 +175,7 @@ uv run pytest            # tests use a separate, freshly migrated baribhara_test
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | hazrat@baribhara.app | admin123 |
-| Owner | rahman@baribhara.app | admin123 |
+| Owner | hazrat@baribhara.app | admin123 |
 | Caretaker | karim@baribhara.app | staff123 |
 | Tenant (owes this month's rent) | tanvir.hasan@gmail.com | tenant123 |
 | Other tenants | nusrat.jahan@gmail.com, farhana.akter@yahoo.com, mahmud.islam@gmail.com, … | tenant123 |
@@ -157,7 +189,7 @@ API=http://localhost:8000/api/v1
 
 # Login (wrong email and wrong password give the same 401 message)
 TOKEN=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"rahman@baribhara.app","password":"admin123"}' | jq -r .access_token)
+  -d '{"email":"hazrat@baribhara.app","password":"admin123"}' | jq -r .access_token)
 
 # CRUD: vacant 3-bedroom flats in Uttara under ৳30,000
 curl -s "$API/flats?status=vacant&area=Uttara&bedrooms=3&max_rent=30000" -H "Authorization: Bearer $TOKEN"
@@ -171,7 +203,17 @@ curl -s -X POST $API/chat -H "Authorization: Bearer $TOKEN" -H 'Content-Type: ap
   -d '{"message":"Who has not paid rent this month?","history":[]}'
 ```
 
-A tenant asking `"How much rent do I owe?"` gets an answer from the `get_my_rent_status` tool. `"Is the gas bill included?"` is answered from the Utilities Guide, with sources. `"Who won the cricket match?"` gets "I couldn't find that…".
+To run these against the live API, use `API=https://baribhara-api.onrender.com/api/v1`.
+
+What the assistant does with a tenant's questions:
+
+| Question | What happens |
+|---|---|
+| "How much rent do I owe this month?" | calls the `get_my_rent_status` tool and answers with that tenant's real dues |
+| "Who pays the gas bill?" | searches the documents and answers from the Utilities Guide, listing it as a source |
+| "Am I allowed to install solar panels on the roof?" | searches, finds nothing relevant, and says *"I couldn't find that in the building's documents."* |
+| "The kitchen tap in my flat is leaking badly" | creates a plumbing repair request for the tenant's flat |
+| "Who won the last cricket world cup?" | declines: it only helps with building, flat, rent and tenancy matters |
 
 ## API overview (33 endpoints, all under `/api/v1`)
 
@@ -230,7 +272,8 @@ Resource: `baribhara://buildings/{building_id}/summary`. Prompt: `rent_reminder(
 MCP calls have no logged-in user, so they **act as the owner** (the first admin). For example, a repair created over MCP is "reported by" the owner.
 
 ```bash
-# HTTP (server running): connect the Inspector to http://localhost:8000/mcp
+# HTTP: start the Inspector, choose "Streamable HTTP" and connect to
+#   http://localhost:8000/mcp (local) or https://baribhara-api.onrender.com/mcp (live)
 npx @modelcontextprotocol/inspector
 
 # stdio
@@ -240,6 +283,8 @@ npx @modelcontextprotocol/inspector uv --directory backend run python -m scripts
 If `MCP_API_KEY` is set, `/mcp` requires the header `X-API-Key: <key>`.
 
 ## Deploy on Render
+
+Live now: API and Swagger at https://baribhara-api.onrender.com/docs, web app at https://baribhara-web.onrender.com.
 
 1. In Render, choose **New → Blueprint** and pick this repo. [render.yaml](render.yaml) creates a free Postgres database, the API (Docker) and the web app (static site).
 2. Fill in the values it asks for:
@@ -254,7 +299,7 @@ Free instances sleep after ~15 minutes, so the first request after that takes ab
 
 ## Tests
 
-`cd backend && uv run pytest` runs 68 tests against a separate `baribhara_test` database. They cover:
+`cd backend && uv run pytest` runs 72 tests against a separate `baribhara_test` database. They cover:
 
 - auth, roles and token expiry
 - CRUD rules (409s, 422s, tenant isolation, flat status sync)
