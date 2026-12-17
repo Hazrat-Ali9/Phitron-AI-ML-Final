@@ -307,3 +307,15 @@ Free instances sleep after ~15 minutes, so the first request after that takes ab
 - the embeddings client fallbacks
 - the MCP tools, resource and prompt
 - settings validation
+
+# 👨‍💻 Author
+
+**Hazrat Ali**
+
+Software Engineer | Full-Stack Developer | Computer Science Enthusiast | AI/ML Researcher
+
+- GitHub: [@Hazrat-Ali9](https://github.com/Hazrat-Ali9)
+- Portfolio: [hazratali.dev](https://hazratali.dev/)
+- LinkedIn: [Hazrat Ali](https://www.linkedin.com/in/hazratali9/)
+
+---
